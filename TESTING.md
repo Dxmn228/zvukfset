@@ -490,7 +490,7 @@ python -m pytest -c ../pytest.local.ini zvukfest/tests zvukfest/zvukfest/tests -
 4. Сценарии XSS и безопасного вывода текста, один браузер, изолированная БД:
 
 ```bash
-python -m pytest -c ../pytest.ui.local.ini zvukfest/tests/ui/ui_security.py -k stored_markup --browser chromium -v
+python -m pytest -c ../pytest.ui.local.ini zvukfest/tests/ui/ui_security.py -k stored_markup -o addopts="" --browser chromium -v
 ```
 
 5. PostgreSQL: отдельный запуск нужен, если нет актуального сохранённого
@@ -535,3 +535,182 @@ Lighthouse, WAVE, securityheaders.com и SSL Labs выполняются отд�
 скриншотов (адаптивность — три ширины) и короткого вывода. Не нужен отдельный
 скриншот каждого автоматического теста. Отметки FAILED/SKIPPED не скрывать:
 объяснить наблюдение, известную причину или необходимость диагностики.
+
+## Команды по разделам отчёта: готовый список
+
+Рабочая папка в PowerShell:
+
+```powershell
+cd "C:\Users\Дрыл\Downloads\Telegram Desktop\zvukfest\zvukfest"
+./zvukfest/.venv313/Scripts/Activate.ps1
+```
+
+Если зависимости ещё не установлены (достаточно один раз):
+
+```powershell
+python -m pip install -r ../requirements-hosting.txt -r zvukfest/requirements-test.txt
+python -m playwright install chromium firefox
+```
+
+### 1. Функциональность сайта
+
+Весь API-набор, включая регистрацию, вход, профиль, обращения, поиск,
+корзину, заказы и CSRF:
+
+```powershell
+python ../scripts/run_site_tests.py --suite api
+```
+
+Отдельные сценарии, **вместо повторения всего API-набора**:
+
+```powershell
+# Регистрация и дубликаты email
+python ../scripts/run_site_tests.py --suite api -k "registration or duplicate_email"
+# Вход, неверный пароль, смена аккаунта и пароля
+python ../scripts/run_site_tests.py --suite api -k "login or account_switch or password"
+# Профиль и изоляция аккаунтов
+python ../scripts/run_site_tests.py --suite api -k profile
+# Обратная связь
+python ../scripts/run_site_tests.py --suite api -k feedback
+# Поиск и история
+python ../scripts/run_site_tests.py --suite api -k search
+# Корзина и оформление заказа
+python ../scripts/run_site_tests.py --suite api -k "cart or order"
+```
+
+API-набор создаёт тестовые аккаунты, обращения и учебные заказы на сайте.
+Скриншот: команда и итог pytest; таблицу сценариев заполнить по результатам.
+
+### 2. Backend, покрытие и админка
+
+```powershell
+python -m pytest -c ../pytest.local.ini zvukfest/tests zvukfest/zvukfest/tests --cov=main --cov-report=term-missing --cov-report=html:../artifacts/coverage --cov-fail-under=60 -q
+```
+
+Скриншот: итог и таблица покрытия. HTML-отчёт — `artifacts/coverage/index.html`
+от корня репозитория. Запуск использует тестовую SQLite, не рабочую базу.
+Проверки админки уже входят в этот набор. При необходимости отдельно:
+
+```powershell
+python -m pytest -c ../pytest.local.ini zvukfest/tests/test_admin_workflows.py -v
+```
+
+### 3. База данных
+
+Быстрая проверка ограничений и отката транзакции в SQLite, также входит в п. 2:
+
+```powershell
+python -m pytest -c ../pytest.local.ini zvukfest/tests/test_database_integrity.py -v
+```
+
+Для PostgreSQL запустите Docker Desktop. Образ нужен один раз:
+
+```powershell
+docker pull postgres:17
+```
+
+Ограниченный набор БД в отдельном временном PostgreSQL:
+
+```powershell
+python ../scripts/run_postgres_tests.py zvukfest/zvukfest/tests/test_database_integrity.py zvukfest/zvukfest/tests/test_postgres.py -v
+```
+
+Скриншот: результат выполнения; отдельно — ER-диаграмма из pgAdmin/DBeaver.
+Контрольные запросы в Query Tool подключённой базы PostgreSQL (только чтение):
+
+```sql
+-- Дубликаты email без учёта регистра; ожидается 0 строк.
+SELECT LOWER(email) AS email, COUNT(*)
+FROM users GROUP BY LOWER(email) HAVING COUNT(*) > 1;
+
+-- Пустые обязательные email; ожидается 0 строк.
+SELECT id FROM users WHERE email IS NULL OR TRIM(email) = '';
+
+-- Нарушения связей корзины; ожидается 0 строк.
+SELECT c.id FROM cart_items c
+LEFT JOIN users u ON u.id = c.user_id
+LEFT JOIN products p ON p.id = c.product_id
+WHERE u.id IS NULL OR p.id IS NULL;
+```
+
+Нулевой результат SELECT подтверждает отсутствие найденных нарушений в данных,
+а не наличие ограничений в схеме: ограничения проверяются отдельно тестами.
+Состояние миграций рабочей базы проверять в терминале **backend на хостинге**,
+в папке с `manage.py`, а не в локальном терминале:
+
+```bash
+python manage.py showmigrations
+```
+
+### 4. Публикация и безопасность
+
+HTTPS, ссылки, ресурсы, заголовки, закрытые маршруты и другие HTTP-проверки:
+
+```powershell
+python ../scripts/run_site_tests.py --suite checks
+```
+
+CSRF и изоляция данных отдельно (уже входят в API-набор):
+
+```powershell
+python ../scripts/run_site_tests.py --suite api -k "csrf or isolation"
+```
+
+XSS: безопасный вывод текста в каталоге, деталях, корзине и обращениях;
+изолированная БД, один Chromium:
+
+```powershell
+python -m pytest -c ../pytest.ui.local.ini zvukfest/tests/ui/ui_security.py -k stored_markup -o addopts="" --browser chromium -v
+```
+
+SQL-подобный ввод в поиске, изолированная БД:
+
+```powershell
+python -m pytest -c ../pytest.local.ini zvukfest/tests/test_feedback_search.py -k sql_like -v
+```
+
+Это точечные проверки, не полный аудит SQL-инъекций/XSS. Оценки
+securityheaders.com, SSL Labs и результаты ZAP получают отдельно в этих
+инструментах. Команды существующего проекта их не запускают.
+
+### 5. Интерфейс, адаптивность и скорость
+
+Адаптивность (360/768/1440), страницы, меню, слайдер и клавиатура на сайте;
+один Chromium, без создания пользователей:
+
+```powershell
+python ../scripts/run_site_tests.py --suite ui --no-writes --browser chromium -k "responsive_layout or pages_in_real_browser or slider or basic_accessibility"
+```
+
+Скриншоты адаптивности сохраняются в `artifacts/hosting/layouts/chromium/`
+от корня репозитория. Полный UI-набор, если он нужен вместо выборочного:
+
+```powershell
+python ../scripts/run_site_tests.py --suite ui
+```
+
+Загрузка главной в двух браузерах:
+
+```powershell
+python ../scripts/run_site_tests.py --suite ui --no-writes -k homepage_load_budget --junitxml=artifacts/hosting/performance-results.xml
+```
+
+Это не Lighthouse. Для оценок Lighthouse открыть DevTools Chrome → Lighthouse
+или PageSpeed Insights и проверить `https://zvukfest.de3.netrun.io/` в Mobile
+и Desktop. Для WAVE открыть сервис WAVE и указать тот же адрес.
+
+### 6. Нагрузка
+
+```powershell
+python ../scripts/run_hosting_load.py --url https://zvukfest.de3.netrun.io --concurrency 10 --output ../artifacts/hosting/load-c10.json
+```
+
+Если нет ошибок запросов, следующий этап:
+
+```powershell
+python ../scripts/run_hosting_load.py --url https://zvukfest.de3.netrun.io --concurrency 50 --output ../artifacts/hosting/load-c50.json
+```
+
+Скриншоты: оба результата с errors, RPS, mean_ms, p95_ms. Это короткие серии
+по 100 запросов, не сценарий k6. Никакая из команд этого раздела не запускалась
+при составлении списка.
