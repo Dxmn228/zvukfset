@@ -1,7 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Изображение билета фестиваля">
-  <rect width="640" height="360" rx="32" fill="#b9ff66"/>
-  <path d="M80 80h480v200H80z" fill="#191a23"/>
-  <path d="M150 130h220v22H150zm0 48h320v14H150zm0 38h180v14H150z" fill="#fff"/>
-  <circle cx="475" cy="180" r="52" fill="#b9ff66"/>
-  <path d="M455 180h40m-20-20v40" stroke="#191a23" stroke-width="12" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">Звук Фест — живая музыка</title>
+  <desc id="desc">Фестивальная сцена с лаймовыми лучами света, силуэтом певца с микрофоном и зрителями на тёмном фоне.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#191a23"/>
+      <stop offset="1" stop-color="#0b1013"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#b9ff66" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#b9ff66" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#b9ff66" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#b9ff66" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#191a23"/>
+      <stop offset=".45" stop-color="#191a23" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#191a23" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#background)" d="M0 0h960v540H0z"/>
+  <ellipse cx="720" cy="240" rx="360" ry="290" fill="url(#glow)"/>
+  <g fill="none" stroke="#b9ff66" opacity=".1">
+    <circle cx="730" cy="235" r="150"/>
+    <circle cx="730" cy="235" r="220"/>
+    <circle cx="730" cy="235" r="290"/>
+    <path d="M430 440 960 320M390 490 960 360M540 540 790 300M770 540 820 300"/>
+  </g>
+  <path d="M514 144H874V372H514z" fill="#11171a" stroke="#434e40" stroke-width="3"/>
+  <path d="M502 135H886M526 150V370M862 150V370" fill="none" stroke="#616e50" stroke-width="6"/>
+  <path d="m555 151-65 226h240zm123 0-108 226h244zm143 0-140 226h223z" fill="url(#beam)"/>
+  <g fill="#d8ffa9">
+    <rect x="544" y="145" width="22" height="6" rx="3"/>
+    <rect x="667" y="145" width="22" height="6" rx="3"/>
+    <rect x="810" y="145" width="22" height="6" rx="3"/>
+  </g>
+  <path d="M486 370H902L930 396H462z" fill="#222b25"/>
+  <path d="M488 372H900" stroke="#b9ff66" stroke-width="3"/>
+  <g fill="#0d1117" stroke="#0d1117" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="714" cy="269" r="12" stroke="none"/>
+    <path d="m710 287-6 38 26 2-4-36z" stroke-width="10"/>
+    <path d="m710 324-9 43m23-42 13 42m-29-72-15 18-13-6m42-12 17-12 12-5" fill="none" stroke-width="9"/>
+    <path d="m747 277 14-5" stroke-width="5"/>
+  </g>
+  <g fill="#0b0f14">
+    <path d="M420 540v-50q20-32 40 0v50m12 0v-75q24-40 48 0v75m10 0v-55q25-40 50 0v55m8 0v-85q25-40 50 0v85m10 0v-60q25-38 50 0v60m8 0v-82q27-40 54 0v82m10 0v-52q25-40 50 0v52m8 0v-76q24-38 48 0v76m8 0v-59q24-38 48 0v59"/>
+    <circle cx="496" cy="446" r="17"/>
+    <circle cx="555" cy="464" r="16"/>
+    <circle cx="613" cy="436" r="18"/>
+    <circle cx="673" cy="460" r="17"/>
+    <circle cx="735" cy="440" r="18"/>
+    <circle cx="857" cy="444" r="18"/>
+  </g>
+  <path d="m601 477-31-61-7-26m182 79 30-57 4-27m75 88 32-39" fill="none" stroke="#0b0f14" stroke-width="12" stroke-linecap="round"/>
+  <path d="M0 0H700V540H0z" fill="url(#shade)"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="72" y="257" fill="#fff" font-size="94" font-weight="900" letter-spacing="-5">ЗВУК</text>
+    <text x="72" y="344" fill="#b9ff66" font-size="94" font-weight="900" letter-spacing="-5">ФЕСТ</text>
+    <text x="78" y="390" fill="#c9cdc6" font-size="18" letter-spacing="4">ЖИВАЯ МУЗЫКА</text>
+  </g>
+  <path d="M80 153h44m-22-22v44" stroke="#b9ff66" stroke-width="5" stroke-linecap="round"/>
+  <path d="M80 435h80" stroke="#b9ff66" stroke-width="3"/>
 </svg>
