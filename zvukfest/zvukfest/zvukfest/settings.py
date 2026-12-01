@@ -19,8 +19,8 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', 'https://zvukfest.de3.netrun.io').split(',')
     if origin.strip()
 ]
-# Enable for an HTTPS-only deployment; keep local HTTP available by default.
-SESSION_COOKIE_SECURE = os.environ.get('DJANGO_COOKIE_SECURE', 'false').lower() in ('true', '1', 'yes')
+# HTTPS is the deployment default. Local HTTP may explicitly opt out.
+SESSION_COOKIE_SECURE = os.environ.get('DJANGO_COOKIE_SECURE', 'true').lower() in ('true', '1', 'yes')
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
 INSTALLED_APPS = [

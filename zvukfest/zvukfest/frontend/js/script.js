@@ -1,4 +1,17 @@
 // 1. Бургер-меню
+// Only remembers dismissal; essential session/CSRF cookies remain enabled.
+const cookieNotice = document.querySelector('.cookie-notice');
+if (cookieNotice) {
+  const noticeKey = 'zvukfest-cookie-notice-v1';
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(noticeKey) === 'dismissed'; } catch {}
+  cookieNotice.hidden = dismissed;
+  cookieNotice.querySelector('button').addEventListener('click', () => {
+    cookieNotice.hidden = true;
+    try { localStorage.setItem(noticeKey, 'dismissed'); } catch {}
+  });
+}
+
 const burger = document.querySelector('.burger');
 const navList = document.querySelector('.nav__list');
 

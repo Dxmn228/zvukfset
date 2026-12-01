@@ -6,6 +6,17 @@ HTTP API и браузеры. Локальный Django-сервер, Docker, Po
 
 ## Папка запуска и установка
 
+Только параметр `Secure` у cookie сессии и CSRF (из папки рядом с `TESTING.md`):
+
+```powershell
+./zvukfest/zvukfest/.venv313/Scripts/python.exe -m pytest -c pytest.hosting.ini tests/hosting/hosting_cookie_secure.py -v --junitxml=artifacts/hosting/cookie-secure-results.xml
+```
+
+Запускать после обновления Netrun с `DJANGO_COOKIE_SECURE=true` у сервиса
+`backend`. Проверка не создаёт пользователей и заказов; поисковый запрос
+создаёт гостевую сессию для проверки её cookie. Для локального HTTP при
+необходимости задайте `DJANGO_COOKIE_SECURE=false` только в локальном окружении.
+
 Команды рассчитаны на вашу текущую папку:
 
 ```text
