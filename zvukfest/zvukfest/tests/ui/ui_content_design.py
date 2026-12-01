@@ -90,7 +90,10 @@ def test_artist_cards_show_photo_schedule_description_and_ticket_link(ui_page, l
         expect(card.locator('.artist__time')).to_contain_text('Главная сцена')
         expect(card.locator('.artist__text')).not_to_be_empty()
         expect(card.get_by_role('link', name='Выбрать билет')).to_have_attribute('href', 'tickets.html')
-        assert card.locator('.artist__photo').evaluate('image => image.complete && image.naturalWidth > 0')
+        image = card.locator('.artist__photo')
+        image.scroll_into_view_if_needed()
+        ui_page.wait_for_function('image => image.complete && image.naturalWidth > 0',
+                                  arg=image.element_handle())
 
 
 def test_account_has_hero_profile_activity_and_order_panels(signed_in_page):

@@ -52,7 +52,13 @@ def test_pages_in_real_browser(hosted_page, site_url, path):
     assert response.status == 200
     expect(hosted_page.locator('main')).to_be_visible()
     assert hosted_page.title()
-    assert hosted_page.evaluate('Array.from(document.images).every(i => i.complete && i.naturalWidth > 0)')
+    # Below-the-fold images load when scrolled into view. Hidden slides are
+    # checked when opened by the slider scenario, not during initial loading.
+    for image in hosted_page.locator('img').all():
+        if image.is_visible():
+            image.scroll_into_view_if_needed()
+            hosted_page.wait_for_function('image => image.complete && image.naturalWidth > 0',
+                                          arg=image.element_handle())
     if path == '/tickets.html':
         expect(hosted_page.locator('#products-body')).not_to_have_attribute('aria-busy', 'true')
         expect(hosted_page.locator('#products-body')).not_to_contain_text('Не удалось')
@@ -98,8 +104,10 @@ def test_published_artist_and_legal_cards_are_complete(hosted_page, site_url):
     expect(cards.locator('.artist__photo')).to_have_count(4)
     expect(cards.locator('.artist__time')).to_have_count(4)
     expect(cards.get_by_role('link', name='Выбрать билет')).to_have_count(4)
-    assert cards.locator('.artist__photo').evaluate_all(
-        'images => images.every(image => image.complete && image.naturalWidth > 0)')
+    for image in cards.locator('.artist__photo').all():
+        image.scroll_into_view_if_needed()
+        hosted_page.wait_for_function('image => image.complete && image.naturalWidth > 0',
+                                      arg=image.element_handle())
 
     for path in ('/privacy.html', '/terms.html'):
         hosted_page.goto(site_url + path)

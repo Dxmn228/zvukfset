@@ -12,6 +12,12 @@ def test_slider_cycles_with_keyboard(ui_page, live_server):
     expect(slider.locator('[role="status"]')).to_have_text('Слайд 2 из 3')
     ui_page.keyboard.press('ArrowRight')
     expect(slider.locator('[role="status"]')).to_have_text('Слайд 3 из 3')
+    for _ in range(3):
+        image = slider.locator('.festival-slide:visible img')
+        image.scroll_into_view_if_needed()
+        ui_page.wait_for_function('image => image.complete && image.naturalWidth > 0',
+                                  arg=image.element_handle())
+        slider.get_by_role('button', name='Следующий слайд').click()
     ui_page.keyboard.press('ArrowRight')
     expect(slider.locator('[role="status"]')).to_have_text('Слайд 1 из 3')
 

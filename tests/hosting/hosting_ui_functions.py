@@ -158,6 +158,13 @@ def test_slider_and_mobile_menu_on_hosted_site(hosted_page, site_url):
     expect(slider.locator('[role=status]')).to_have_text('Слайд 2 из 3')
     page.keyboard.press('ArrowRight')
     expect(slider.locator('[role=status]')).to_have_text('Слайд 3 из 3')
+    # Visit every slide: hidden lazy images need not load on navigation.
+    for _ in range(3):
+        image = slider.locator('.festival-slide:visible img')
+        image.scroll_into_view_if_needed()
+        page.wait_for_function('image => image.complete && image.naturalWidth > 0',
+                               arg=image.element_handle())
+        slider.get_by_role('button', name='Следующий слайд').click()
     toggle = page.locator('[aria-controls=main-nav]')
     toggle.focus()
     page.keyboard.press('Enter')
