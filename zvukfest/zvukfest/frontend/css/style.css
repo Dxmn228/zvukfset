@@ -381,6 +381,9 @@
   border-radius: 20px;
 }
 
+/* Форма поиска отделена от заголовка каталога, включая нижнюю тень. */
+.search-form { margin-bottom: clamp(2rem, 4vw, 3rem); }
+
 /* Формы */
 .forms, .contacts {
   display: grid;
