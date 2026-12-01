@@ -101,6 +101,14 @@ def attribute(tag, name, value):
 
 
 def main():
+    # Existing database records keep img/ticket.svg. Version its displayed URL
+    # whenever the SVG changes so browsers do not reuse the previous artwork.
+    placeholder_hash = hashlib.sha256((FRONTEND / 'img/ticket.svg').read_bytes()).hexdigest()[:12]
+    api_source = FRONTEND / 'js/api.js'
+    api_text = api_source.read_text(encoding='utf-8')
+    api_text = re.sub(r"const DEFAULT_TICKET_IMAGE = '[^']+';",
+                      f"const DEFAULT_TICKET_IMAGE = '/img/ticket.svg?v={placeholder_hash}';", api_text)
+    api_source.write_text(api_text, encoding='utf-8', newline='\n')
     css = '\n'.join((FRONTEND / f'css/{name}.css').read_text(encoding='utf-8')
                     for name in ('fonts', 'global', 'style'))
     def local_font(match):

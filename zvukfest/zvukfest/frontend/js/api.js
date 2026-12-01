@@ -5,8 +5,11 @@ function getCookie(name) {
 }
 
 // Изображения билетов берём только из локальной папки сайта.
+// Версию заглушки обновляет scripts/build_frontend_assets.py.
+const DEFAULT_TICKET_IMAGE = '/img/ticket.svg?v=b913ee8ca497';
 function ticketImage(value) {
   const path = String(value || '').trim();
+  if (path === 'img/ticket.svg' || path === '/img/ticket.svg') return DEFAULT_TICKET_IMAGE;
   if (/^(?:\/)?img\/[\w./-]+$/i.test(path)) return '/' + path.replace(/^\/+/, '');
   return '';
 }
