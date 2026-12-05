@@ -15,4 +15,4 @@ RUN mkdir -p /app/staticfiles && chown app:app /app/staticfiles
 USER app
 
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec gunicorn --config gunicorn.conf.py zvukfest.wsgi:application"]
