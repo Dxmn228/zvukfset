@@ -26,3 +26,4 @@ secrets/
 htmlcov/
 artifacts/
 test-results/
+staticfiles/

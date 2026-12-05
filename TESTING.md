@@ -766,6 +766,24 @@ python ../scripts/run_site_tests.py --suite ui --no-writes -k homepage_load_budg
 или PageSpeed Insights и проверить `https://zvukfest.de3.netrun.io/` в Mobile
 и Desktop. Для WAVE открыть сервис WAVE и указать тот же адрес.
 
+### Проверка статики админки после публикации
+
+При `DJANGO_DEBUG=false` статику `/static/` раздаёт WhiteNoise.
+При запуске контейнера выполняется `collectstatic --noinput`. После изменения
+зависимостей требуется пересборка backend на Netrun, а не только перезапуск.
+В логах запуска должен успешно завершиться сбор статических файлов.
+
+После публикации проверить вход и загрузку CSS/JavaScript админки в двух
+браузерах (из корня репозитория, с активированным тестовым окружением):
+
+```powershell
+python -c "from dotenv import load_dotenv; load_dotenv('.env', interpolate=False, encoding='utf-8-sig'); import pytest; raise SystemExit(pytest.main(['-c', 'pytest.hosting.ini', 'tests/hosting/hosting_browser.py::test_admin_login_with_hosting_credentials', '--hosting-browser', '--browser', 'chromium', '--browser', 'firefox', '--tb=short', '-v', '--junitxml=artifacts/hosting/admin-static-results.xml']))"
+```
+
+В локальном `.env` должны быть `HOSTING_ADMIN_EMAIL` и `HOSTING_ADMIN_PASSWORD`.
+Тест открывает форму добавления билета без сохранения и проверяет сетевые ошибки.
+Исправление считается подтверждённым после успешного повторного запуска.
+
 ### 6. Нагрузка
 
 ```powershell
