@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 from functools import wraps
 
 from django.conf import settings
+from django.core.exceptions import EmptyResultSet
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.db import connection, transaction
 from django.db.models import Q
@@ -295,6 +296,26 @@ def discounted_price(product):
     return (product.price * (100 - product.discount_percent) / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
+def shared_catalog_snapshot(queryset):
+    """Read stable product data inside atomic(), without serializing buyers.
+
+    Orders do not decrement stock. PostgreSQL FOR SHARE allows concurrent
+    checkouts, but blocks price/availability updates and deletion until commit.
+    Keep the per-user exclusive lock for cart changes and idempotency.
+    """
+    queryset = queryset.order_by('pk')
+    if connection.vendor != 'postgresql':
+        return list(queryset.select_for_update())
+    if not connection.in_atomic_block:
+        raise RuntimeError('Catalog snapshots require an atomic transaction')
+    try:
+        sql, params = queryset.query.sql_with_params()
+    except EmptyResultSet:
+        return []
+    # Identifiers/values come from the ORM compiler; parameters stay bound.
+    return list(Product.objects.raw(sql + ' FOR SHARE', params))
+
+
 def cart_payload(request):
     items = []
     subtotal = total = Decimal('0.00')
@@ -337,7 +358,7 @@ def cart(request):
             return JsonResponse({'error': 'Количество должно быть от 1 до 20'}, status=400)
         with transaction.atomic():
             User.objects.select_for_update().get(pk=request.user.pk)
-            found = list(Product.objects.select_for_update().filter(id__in=quantities, available=True))
+            found = shared_catalog_snapshot(Product.objects.filter(id__in=quantities, available=True))
             if len(found) != len(quantities):
                 return JsonResponse({'error': 'Один из билетов больше недоступен. Обновите корзину.'}, status=409)
             request.user.cart_items.all().delete()
@@ -368,8 +389,8 @@ def orders(request):
         previous = request.user.orders.filter(request_id=request_id).first()
         if previous:
             return JsonResponse({'order': order_data(previous), 'cart': cart_payload(request)})
-        product_ids = list(request.user.cart_items.values_list('product_id', flat=True))
-        list(Product.objects.select_for_update().filter(pk__in=product_ids).order_by('pk'))
+        product_ids = request.user.cart_items.values('product_id')
+        shared_catalog_snapshot(Product.objects.filter(pk__in=product_ids))
         current = cart_payload(request)
         if not current['items']:
             return JsonResponse({'error': 'Корзина пуста'}, status=400)

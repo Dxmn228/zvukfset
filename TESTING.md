@@ -784,6 +784,33 @@ python -c "from dotenv import load_dotenv; load_dotenv('.env', interpolate=False
 Тест открывает форму добавления билета без сохранения и проверяет сетевые ошибки.
 Исправление считается подтверждённым после успешного повторного запуска.
 
+### Проверка параллельного оформления заказов
+
+Оформление и обновление корзины используют совместные блокировки записей
+билетов PostgreSQL (`FOR SHARE`). Разные покупатели могут оформлять один билет
+параллельно; изменение цены/доступности и удаление билета ожидают завершения
+транзакции. Исключительная блокировка пользователя сохраняет последовательность
+изменений его корзины и защиту от дублирования заказа. Решение относится к
+учебным заказам без списания остатка мест; для резервирования мест нужна
+отдельная атомарная операция изменения остатка.
+
+Проверки корректности (из папки `zvukfest`, Docker Desktop должен работать):
+
+```powershell
+python ../scripts/run_postgres_tests.py zvukfest/zvukfest/tests/test_orders.py zvukfest/zvukfest/tests/test_postgres.py::test_different_buyers_checkout_same_ticket_concurrently zvukfest/zvukfest/tests/test_postgres.py::test_checkout_catalog_snapshot_blocks_price_change zvukfest/zvukfest/tests/test_postgres.py::test_simultaneous_checkout_cannot_create_duplicate_orders
+```
+
+После публикации сравнить нагрузку с одинаковыми параметрами. Начать с 50
+покупателей; следующий запуск создаёт учебные аккаунты и заказы на сайте:
+
+```powershell
+python ../scripts/run_order_load.py --buyers 50 --output ../artifacts/hosting/orders-50-shared-locks.json
+```
+
+Оценить `verified_orders`, `status_counts`, `p95_ms` и `checkout_rps`. Снижение
+p95 и устранение HTTP 502 нельзя считать подтверждёнными до измерения.
+Эти проверки при внесении изменения не запускались.
+
 ### 6. Нагрузка
 
 ```powershell
