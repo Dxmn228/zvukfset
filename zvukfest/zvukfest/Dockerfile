@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --create-home app
 
 COPY --chown=app:app . .
+# collectstatic runs as app; WORKDIR itself is owned by root.
+RUN mkdir -p /app/staticfiles && chown app:app /app/staticfiles
 USER app
 
 EXPOSE 8000
