@@ -650,6 +650,33 @@ API-набор создаёт тестовые аккаунты, обращен�
 
 ### 2. Backend, покрытие и админка
 
+После обновления кода обновить зависимости в активном окружении. Команды
+из папки `zvukfest` (где находится вложенная папка с `manage.py`):
+
+```powershell
+python -m pip install -r zvukfest/requirements-test.txt
+python ../scripts/run_backend_tests.py
+```
+
+Из корня репозитория:
+
+```powershell
+python -m pip install -r zvukfest/zvukfest/requirements-test.txt
+python scripts/run_backend_tests.py
+```
+
+Скрипт проверяет наличие зависимостей до тестирования и при отсутствии,
+например, `whitenoise` завершает запуск с одной понятной ошибкой окружения.
+Он не отключает middleware и не пропускает проверки ради успешного результата.
+`requirements-test.txt` включает зависимости приложения из `requirements.txt`.
+Сборка сайта на Netrun не устанавливает их в локальное виртуальное окружение.
+Результаты: `artifacts/backend/results.xml` и `artifacts/coverage/index.html`.
+Флаг `-ra` выводит причины пропусков, в том числе PostgreSQL-проверок при SQLite.
+Сортировка, поиск, фильтрация и модерация админки проверяются независимо;
+номер столбца цены определяется по конфигурации ChangeList.
+
+Эквивалентный прямой запуск pytest:
+
 ```powershell
 python -m pytest -c ../pytest.local.ini zvukfest/tests zvukfest/zvukfest/tests --cov=main --cov-report=term-missing --cov-report=html:../artifacts/coverage --cov-fail-under=60 -q
 ```

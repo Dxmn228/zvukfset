@@ -1,5 +1,9 @@
 """Static delivery checks; no network or production database needed."""
 from django.conf import settings
+import pytest
+
+# Exercise the real middleware chain against the isolated test database.
+pytestmark = pytest.mark.django_db
 
 
 def test_versioned_assets_are_cached_for_a_year(client):
@@ -12,7 +16,7 @@ def test_versioned_assets_are_cached_for_a_year(client):
             response = client.get('/' + path.relative_to(settings.FRONTEND_DIR).as_posix())
             assert response.status_code == 200
             assert response['Cache-Control'] == 'public, max-age=31536000, immutable'
-            assert 'Set-Cookie' not in response.headers
+            assert not response.cookies
             response.close()
 
 

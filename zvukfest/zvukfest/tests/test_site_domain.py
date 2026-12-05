@@ -26,6 +26,7 @@ def site_settings(monkeypatch):
         yield config
 
 
+@pytest.mark.django_db
 def test_site_domain_allowed_but_other_hosts_rejected(client, site_settings):
     assert '*' not in site_settings.ALLOWED_HOSTS
     assert client.get('/', HTTP_HOST=DOMAIN).status_code == 200

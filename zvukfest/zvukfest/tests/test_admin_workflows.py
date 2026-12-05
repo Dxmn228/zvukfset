@@ -75,24 +75,45 @@ def test_admin_product_category_and_inline_crud(staff_client):
     assert not Category.objects.exists()
 
 
-def test_admin_sort_search_filter_and_moderation(staff_client, account_user):
+@pytest.fixture
+def priced_products():
     for name, price in [('Cheap', 10), ('Expensive', 100), ('Middle', 50)]:
         Product.objects.create(name=name, alias=name.lower(), price=price, short_description='Test')
-    response = staff_client.get('/admin/main/product/', {'o': '2'})
-    assert [p.price for p in response.context['cl'].queryset] == [10, 50, 100]
-    response = staff_client.get('/admin/main/product/', {'o': '-2'})
-    assert [p.price for p in response.context['cl'].queryset] == [100, 50, 10]
+
+
+@pytest.mark.parametrize('descending,expected', [(False, [10, 50, 100]), (True, [100, 50, 10])])
+def test_admin_sorts_products_by_price(staff_client, priced_products, descending, expected):
+    response = staff_client.get('/admin/main/product/')
+    assert response.status_code == 200
+    # ChangeList includes the action checkbox column. Resolve price by name so
+    # adding artist/category columns cannot silently change what is tested.
+    column = response.context['cl'].list_display.index('price')
+    ordering = ('-' if descending else '') + str(column)
+    response = staff_client.get('/admin/main/product/', {'o': ordering})
+    assert response.status_code == 200
+    assert [p.price for p in response.context['cl'].queryset] == expected
+
+
+def test_admin_searches_products(staff_client, priced_products):
     response = staff_client.get('/admin/main/product/', {'q': 'Cheap'})
+    assert response.status_code == 200
     assert [p.name for p in response.context['cl'].queryset] == ['Cheap']
+
+
+def test_admin_filters_unavailable_products(staff_client, priced_products):
     Product.objects.filter(name='Cheap').update(available=False)
     response = staff_client.get('/admin/main/product/', {'available__exact': '0'})
+    assert response.status_code == 200
     assert [p.name for p in response.context['cl'].queryset] == ['Cheap']
+
+
+@pytest.mark.parametrize('action,status', [('take_to_work', 'in_progress'), ('mark_resolved', 'resolved')])
+def test_admin_moderates_feedback(staff_client, account_user, action, status):
     feedback = Feedback.objects.create(user=account_user, name='Test', email=account_user.email, subject='tickets', message='Question about tickets')
-    for action, status in [('take_to_work', 'in_progress'), ('mark_resolved', 'resolved')]:
-        response = staff_client.post('/admin/main/feedback/', {'action': action, '_selected_action': [feedback.pk], 'index': 0})
-        assert response.status_code == 302
-        feedback.refresh_from_db()
-        assert feedback.status == status
+    response = staff_client.post('/admin/main/feedback/', {'action': action, '_selected_action': [feedback.pk], 'index': 0})
+    assert response.status_code == 302
+    feedback.refresh_from_db()
+    assert feedback.status == status
 
 
 def test_admin_can_edit_user_without_changing_password(staff_client, account_user):
